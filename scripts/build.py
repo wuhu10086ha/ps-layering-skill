@@ -216,7 +216,7 @@ for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
         glayers.append(dict(type='text',name=ln['text'][:40],file=fn,left=left,top=ttop,width=tw,height=th,
             text=ln['text'],x=float(ln['xl']),baseline=float(ln['yt']+ln['size']*0.92),
             size=ln['size'],color=COLORS[ln['color']],tracking=ln['tracking'],bold=ln['bold'],align=ln['align'],
-            anchor_x=float(ln['xl']+ln['w']/2) if ln['align']=='center' else float(ln['xl']+ln['w']) if ln['align']=='right' else float(ln['xl']),
+            anchor_x=float(left+((timg.getchannel('A').getbbox() or (0,0,tw,th))[0]+(timg.getchannel('A').getbbox() or (0,0,tw,th))[2])/2) if ln['align']=='center' else float(left+(timg.getchannel('A').getbbox() or (0,0,tw,th))[2]) if ln['align']=='right' else float(ln['xl']),
             font=(FONT_BOLD if (ln['bold'] and FONT_BOLD) else FONT), faux_bold=bool(ln['bold'] and not FONT_BOLD)))
         final.paste(timg,(left,ttop),timg); del timg
     manifest['groups'].append(dict(name=gname,layers=glayers))
@@ -224,6 +224,8 @@ for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
     del cleaned; gc.collect()
 
 final.save(os.environ.get('OUT_PNG','out.png'))
+# 合并预览与PNG同源：同一次final写final.raw供assemble.js作PSD合并图，避免旧raw残留导致不一致
+open('final.raw','wb').write(final.convert('RGBA').tobytes())
 # 分段预览 contact: 每组缩到宽260拼两列
 thumbs=[]
 for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
