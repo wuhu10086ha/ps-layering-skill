@@ -3,8 +3,12 @@ import os, json, gc
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import numpy as np
 from lines_data import GROUPS, L, S
+try:
+    from lines_data import FONT, FONT_BOLD, LEFT_CAP_GROUPS, PHOTO_TEXT_GROUPS
+except ImportError:
+    FONT, FONT_BOLD, LEFT_CAP_GROUPS, PHOTO_TEXT_GROUPS = 'AdobeHeitiStd-Regular', None, set(), set()
 
-W=int(os.environ.get('CANVAS_W','790')); H=int(os.environ.get('CANVAS_H','27354'))
+W=int(os.environ['CANVAS_W']); H=int(os.environ['CANVAS_H'])  # 必须显式传画布尺寸，不默认缩到790
 COLORS={'dark':(74,50,38),'body':(122,106,88),'red':(168,64,52),'white':(255,250,240),
         'cream':(245,236,222),'gray':(150,138,124)}
 FONT_R='/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc'
@@ -155,7 +159,7 @@ for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
         else:
             x0=int(ln['xl']-20); x1=int(ln['xl']+ln['w']+max(70,ln['w']*0.4))
         # 保护区上限
-        if ln['align']=='left' and gi in (1,5,8,9) and ln['text'] not in ('“','”'): x1=min(x1,640)
+        if ln['align']=='left' and gi in LEFT_CAP_GROUPS and ln['text'] not in ('“','”'): x1=min(x1,int(W*0.81))
         xf_y={4:(15521,16100),7:(27263,28000),10:(38935,39600)}.get(gi)
         if xf_y and xf_y[0]<=ln['y']<xf_y[1]:  # 香方行: 左栏不越竖分隔线, 右栏不碰分隔线
             if ln['xl']<300: x1=min(x1,468)
@@ -171,7 +175,7 @@ for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
         if ln['color']=='white' and len(ln['text'])==1 and ln['text'] in '君臣佐使':
             cx=ln['xl']+ln['w']/2; cy=ln['yt']-top+ln['h']/2
             x0,x1,y0,y1=int(cx-24),int(cx+24),int(cy-24),int(cy+24)
-        mode='photo' if (gi in (11,12) and ln['color'] in ('white','cream')) else 'plain'
+        mode='photo' if (gi in PHOTO_TEXT_GROUPS and ln['color'] in ('white','cream')) else 'plain'
         boxes.append((max(0,x0),max(0,y0),min(W,x1),min(bottom-top,y1),mode))
     cleaned,nmask=clean_plate(plate,boxes)
     print('  mask px',nmask,flush=True)
@@ -205,7 +209,8 @@ for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
         glayers.append(dict(type='text',name=ln['text'][:40],file=fn,left=left,top=ttop,width=tw,height=th,
             text=ln['text'],x=float(ln['xl']),baseline=float(ln['yt']+ln['size']*0.92),
             size=ln['size'],color=COLORS[ln['color']],tracking=ln['tracking'],bold=ln['bold'],align=ln['align'],
-            anchor_x=float(ln['xl']+ln['w']/2) if ln['align']=='center' else float(ln['xl']+ln['w']) if ln['align']=='right' else float(ln['xl'])))
+            anchor_x=float(ln['xl']+ln['w']/2) if ln['align']=='center' else float(ln['xl']+ln['w']) if ln['align']=='right' else float(ln['xl']),
+            font=(FONT_BOLD if (ln['bold'] and FONT_BOLD) else FONT), faux_bold=bool(ln['bold'] and not FONT_BOLD)))
         final.paste(timg,(left,ttop),timg); del timg
     manifest['groups'].append(dict(name=gname,layers=glayers))
     print(gi,gname,'lines',len(lines),'layers',len(glayers),flush=True)

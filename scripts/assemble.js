@@ -17,9 +17,9 @@ for(const g of m.groups){
       layer.text={
         text:l.text,
         transform:[1,0,0,1,(l.anchor_x!==undefined?l.anchor_x:l.x),l.baseline],
-        style:{font:{name:'AdobeSongStd-Light'}, fontSize:l.size,
+        style:{font:{name:l.font||'AdobeHeitiStd-Regular'}, fontSize:l.size,
                fillColor:{r:l.color[0],g:l.color[1],b:l.color[2]},
-               fauxBold:!!l.bold,
+               fauxBold:(l.faux_bold!==undefined?!!l.faux_bold:!!l.bold),
                tracking: Math.round(l.tracking/l.size*1000)},
         paragraphStyle:{justification:l.align||'left'}
       };

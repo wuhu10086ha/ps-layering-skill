@@ -4,7 +4,11 @@
 S = 画布宽 / 原图宽。build.py 按 S 把坐标换算到画布。
 """
 ORIG_W = 1500          # 原图宽度
-CANVAS_W = 790         # 交付画布宽度（长图标准 790）
+CANVAS_W = ORIG_W      # 默认按原图尺寸交付（达标不主动缩）；仅高度超30000时按最小必要比例改小
+FONT = 'AdobeHeitiStd-Regular'   # PSD文字层字体名，按样例/原图选：黑体此值，宋体 'AdobeSongStd-Light'
+FONT_BOLD = None                 # 真Bold字重名（如有）；None时用fauxBold并在报告注明
+LEFT_CAP_GROUPS = set()          # 需限制去字框右界的组号（样例图专用，换图重设）
+PHOTO_TEXT_GROUPS = set()        # 照片上白字的组号（只用模糊差检测）
 S = CANVAS_W / ORIG_W
 
 # 板块组：(组名, 原图y起, 原图y止, [(段y起, 段y止, 像素层名), ...])
