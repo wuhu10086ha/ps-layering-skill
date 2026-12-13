@@ -142,6 +142,12 @@ def clean_plate(plate, boxes):
     return Image.fromarray(np.clip(out,0,255).astype(np.uint8)), int(mask.sum())
 
 
+def anchor_x_of(timg,left,align,xl):
+    bbox=timg.getchannel('A').getbbox()
+    if bbox is None: return float(xl)  # 全透明兜底
+    if align=='center': return float(left+(bbox[0]+bbox[2])/2)
+    if align=='right': return float(left+bbox[2])
+    return float(xl)
 manifest={'width':W,'height':H,'groups':[]}
 layer_seq=0
 def save_raw(img,name):
@@ -216,7 +222,7 @@ for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
         glayers.append(dict(type='text',name=ln['text'][:40],file=fn,left=left,top=ttop,width=tw,height=th,
             text=ln['text'],x=float(ln['xl']),baseline=float(ln['yt']+ln['size']*0.92),
             size=ln['size'],color=COLORS[ln['color']],tracking=ln['tracking'],bold=ln['bold'],align=ln['align'],
-            anchor_x=float(left+((timg.getchannel('A').getbbox() or (0,0,tw,th))[0]+(timg.getchannel('A').getbbox() or (0,0,tw,th))[2])/2) if ln['align']=='center' else float(left+(timg.getchannel('A').getbbox() or (0,0,tw,th))[2]) if ln['align']=='right' else float(ln['xl']),
+            anchor_x=anchor_x_of(timg,left,ln['align'],ln['xl']),
             font=(FONT_BOLD if (ln['bold'] and FONT_BOLD) else FONT), faux_bold=bool(ln['bold'] and not FONT_BOLD)))
         final.paste(timg,(left,ttop),timg); del timg
     manifest['groups'].append(dict(name=gname,layers=glayers))
@@ -225,7 +231,9 @@ for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
 
 final.save(os.environ.get('OUT_PNG','out.png'))
 # 合并预览与PNG同源：同一次final写final.raw供assemble.js作PSD合并图，避免旧raw残留导致不一致
-open('final.raw','wb').write(final.convert('RGBA').tobytes())
+_raw=final.convert('RGBA').tobytes(); open('final.raw','wb').write(_raw)
+import hashlib; manifest['final_raw_sha256']=hashlib.sha256(_raw).hexdigest()
+with open('manifest.json','w') as _f: json.dump(manifest,_f,ensure_ascii=False)
 # 分段预览 contact: 每组缩到宽260拼两列
 thumbs=[]
 for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):

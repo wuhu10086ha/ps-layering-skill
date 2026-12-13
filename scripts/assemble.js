@@ -29,6 +29,8 @@ for(const g of m.groups){
   children.push({name:g.name, children:gl});
 }
 const compBuf=fs.readFileSync('final.raw');
+if(m.final_raw_sha256){const h=require('crypto').createHash('sha256').update(compBuf).digest('hex');
+  if(h!==m.final_raw_sha256) throw new Error('final.raw 与 manifest 不一致，请先重跑 build.py');}
 const psd={width:m.width, height:m.height, children,
   imageData:{width:m.width,height:m.height,data:new Uint8ClampedArray(compBuf.buffer,compBuf.byteOffset,compBuf.length)}};
 const buf=writePsd(psd);
