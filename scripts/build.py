@@ -204,7 +204,8 @@ for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
         fn=save_raw(timg,ln['text'])
         glayers.append(dict(type='text',name=ln['text'][:40],file=fn,left=left,top=ttop,width=tw,height=th,
             text=ln['text'],x=float(ln['xl']),baseline=float(ln['yt']+ln['size']*0.92),
-            size=ln['size'],color=COLORS[ln['color']],tracking=ln['tracking'],bold=ln['bold']))
+            size=ln['size'],color=COLORS[ln['color']],tracking=ln['tracking'],bold=ln['bold'],align=ln['align'],
+            anchor_x=float(ln['xl']+ln['w']/2) if ln['align']=='center' else float(ln['xl']+ln['w']) if ln['align']=='right' else float(ln['xl'])))
         final.paste(timg,(left,ttop),timg); del timg
     manifest['groups'].append(dict(name=gname,layers=glayers))
     print(gi,gname,'lines',len(lines),'layers',len(glayers),flush=True)
