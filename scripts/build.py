@@ -2,17 +2,23 @@
 import os, json, gc
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import numpy as np
-from lines_data import GROUPS, L, S
+from lines_data import GROUPS, L, S, CANVAS_W, ORIG_W
 try:
-    from lines_data import FONT, FONT_BOLD, LEFT_CAP_GROUPS, PHOTO_TEXT_GROUPS
+    from lines_data import FONT, FONT_BOLD, LEFT_CAP_GROUPS, PHOTO_TEXT_GROUPS, CAP_RULES
 except ImportError:
-    FONT, FONT_BOLD, LEFT_CAP_GROUPS, PHOTO_TEXT_GROUPS = 'AdobeHeitiStd-Regular', None, set(), set()
+    FONT, FONT_BOLD, LEFT_CAP_GROUPS, PHOTO_TEXT_GROUPS, CAP_RULES = 'AdobeHeitiStd-Regular', None, set(), set(), []
 
-W=int(os.environ['CANVAS_W']); H=int(os.environ['CANVAS_H'])  # 必须显式传画布尺寸，不默认缩到790
+# 画布尺寸单一来源：lines_data 的 CANVAS_W/S；H 由组范围推导，环境变量仅作一致性校验
+W=CANVAS_W; H=round(max(g[2] for g in GROUPS)*S)
+assert W==round(S*ORIG_W), (W,S,ORIG_W)
+if 'CANVAS_W' in os.environ: assert int(os.environ['CANVAS_W'])==W, 'env CANVAS_W 与 lines_data 不一致'
+if 'CANVAS_H' in os.environ: assert int(os.environ['CANVAS_H'])==H, 'env CANVAS_H 与推导值不一致'
 COLORS={'dark':(74,50,38),'body':(122,106,88),'red':(168,64,52),'white':(255,250,240),
         'cream':(245,236,222),'gray':(150,138,124)}
-FONT_R='/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc'
-FONT_B='/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc'
+# 渲染字体与 PSD 声明字体同类别：黑体->NotoSansCJK，宋体->NotoSerifCJK，避免声明/缓存不一致
+_fam='Sans' if ('Heiti' in FONT or 'Sans' in FONT) else 'Serif'
+FONT_R=f'/usr/share/fonts/opentype/noto/Noto{_fam}CJK-Regular.ttc'
+FONT_B=f'/usr/share/fonts/opentype/noto/Noto{_fam}CJK-Bold.ttc'
 os.makedirs('layers',exist_ok=True)
 scaled=Image.open('scaled.jpg').convert('RGB')
 assert scaled.size==(W,H), scaled.size
@@ -160,17 +166,18 @@ for gi,(gname,gy0,gy1,segs) in enumerate(GROUPS):
             x0=int(ln['xl']-20); x1=int(ln['xl']+ln['w']+max(70,ln['w']*0.4))
         # 保护区上限
         if ln['align']=='left' and gi in LEFT_CAP_GROUPS and ln['text'] not in ('“','”'): x1=min(x1,int(W*0.81))
-        xf_y={4:(15521,16100),7:(27263,28000),10:(38935,39600)}.get(gi)
-        if xf_y and xf_y[0]<=ln['y']<xf_y[1]:  # 香方行: 左栏不越竖分隔线, 右栏不碰分隔线
-            if ln['xl']<300: x1=min(x1,468)
-            elif ln['xl']>400: x0=max(x0,482)
-        if gi==13 and 49504<=ln['y']<49890: x1=min(x1,432)  # 细节卡图右
-        if gi==14 and (50423<=ln['y']<50688 or 51085<=ln['y']<51476): x1=min(x1,432)
-        if gi==13 and ln['y']<49000 and ln['xl']<150: x1=min(x1,250)  # 参数左栏
-        if gi==2 and ln['y']>9400:  # 镜面三列不越竖线
-            cx=ln['xl']+ln['w']/2
-            lo,hi=(40,282) if cx<270 else ((295,466) if cx<480 else (480,752))
-            x0=max(x0,lo); x1=min(x1,hi)
+        # 去字框保护规则（lines_data.CAP_RULES 配置，默认空；样例图的香方/细节卡/镜面规则不要带到新图）
+        for rule in CAP_RULES:
+            if rule.get('group') not in (None,gi): continue
+            if not (rule.get('y0',0)<=ln['y']<rule.get('y1',10**9)): continue
+            if 'xl_lt' in rule and not ln['xl']<rule['xl_lt']: continue
+            if 'xl_gt' in rule and not ln['xl']>rule['xl_gt']: continue
+            if 'x1_max' in rule: x1=min(x1,rule['x1_max'])
+            if 'x0_min' in rule: x0=max(x0,rule['x0_min'])
+            if 'columns' in rule:  # [(中心上限,左界,右界),...] 按文字中心选列
+                cx=ln['xl']+ln['w']/2
+                for cmax,lo,hi in rule['columns']:
+                    if cx<cmax: x0=max(x0,lo); x1=min(x1,hi); break
         y0=int(ln['yt']-top-ln['size']*0.9); y1=int(ln['yt']-top+ln['h']+ln['size']*0.9)
         if ln['color']=='white' and len(ln['text'])==1 and ln['text'] in '君臣佐使':
             cx=ln['xl']+ln['w']/2; cy=ln['yt']-top+ln['h']/2

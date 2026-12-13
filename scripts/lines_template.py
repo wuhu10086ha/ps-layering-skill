@@ -9,6 +9,9 @@ FONT = 'AdobeHeitiStd-Regular'   # PSD文字层字体名，按样例/原图选�
 FONT_BOLD = None                 # 真Bold字重名（如有）；None时用fauxBold并在报告注明
 LEFT_CAP_GROUPS = set()          # 需限制去字框右界的组号（样例图专用，换图重设）
 PHOTO_TEXT_GROUPS = set()        # 照片上白字的组号（只用模糊差检测）
+CAP_RULES = []                   # 去字框保护规则，默认空。例:
+# {'group':4,'y0':15521,'y1':16100,'xl_lt':300,'x1_max':468}  # 左栏不越竖分隔线
+# {'group':2,'y0':9400,'columns':[(270,40,282),(480,295,466),(10**9,480,752)]}  # 三列不越竖线
 S = CANVAS_W / ORIG_W
 
 # 板块组：(组名, 原图y起, 原图y止, [(段y起, 段y止, 像素层名), ...])
