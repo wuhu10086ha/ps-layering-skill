@@ -130,8 +130,9 @@ L（每行文字：组、内容、原图 y/x、画布字号、颜色键、对齐
 - **背景板必须单独导出逐段目检无残字**，再叠文字；不能只看最终图。
 
 ### 4. 组装 PSD
-`scripts/build.py`（Python，参考实现含针对样例图的组号配置 LEFT_CAP_GROUPS/
-PHOTO_TEXT_GROUPS，换图必须按 lines_data.py 重新设置，默认空集不生效）：生成各组像素层 raw + 文字层像素 + manifest.json
+`scripts/build.py`（Python，参考实现；画布尺寸单一来源 lines_data.CANVAS_W/S，
+H 由组范围推导；渲染字体按 FONT 类别自动选 NotoSans/Serif CJK；
+LEFT_CAP_GROUPS/PHOTO_TEXT_GROUPS/CAP_RULES 均为 lines_data 配置、默认空，换图重设）：生成各组像素层 raw + 文字层像素 + manifest.json
 + 合成 PNG + 分段预览 contact 图。像素层用分段尺寸，不要多张整幅大层
 （790×27354 RGBA 整幅约 86MB/层，内存会爆；分段处理及时释放）。
 `scripts/assemble.js`（Node/ag-psd）：读 manifest 组装 PSD，
